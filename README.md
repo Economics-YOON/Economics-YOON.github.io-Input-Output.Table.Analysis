@@ -1,2 +1,23 @@
-# Economics-YOON.github.io-Input-Output.Table.Analysis
-Developed a web app for input-output table analysis.
+# 2023 한국은행 산업연관표(연장표) 경제파급효과 분석 플랫폼
+
+경제학과 **산업조직론** 과제물로, GitHub Pages 정적 웹 호스팅과 **Pyodide(WebAssembly 기반 브라우저 Python 연산 엔진)**를 결합하여 구축한 산업연관분석(Input-Output Analysis) 웹 시뮬레이터입니다.
+
+---
+
+## 1. 프로젝트 파일 구조
+
+```text
+저장소 최상위/
+├── index.html       # 2단 리서치 대시보드 레이아웃 및 시각화 Canvas UI
+├── style.css        # 다크/라이트 테마 및 반응형 금융/경제 대시보드 스타일
+├── app.js           # 데이터 로더, 실시간 검색, 4사분면/바 차트 렌더링, CSV 내보내기
+├── worker.js        # Web Worker 내 Pyodide(numpy, pandas, openpyxl) 비동기 실행기
+├── model.py         # 한국은행 2023 연장표(대·중·소·기본부문) 행렬 파싱 및 수리 연산 엔진
+├── .nojekyll        # GitHub Pages 정적 파일 배포 설정
+├── README.md        # 프로젝트 설명, 사용법, 경제학적 방법론 및 단위 명세
+└── data/
+    ├── io-2023.xlsx                                         # 기본 로딩용 통합대분류(33부문)
+    ├── (표)(2023연장)투입산출표_생산자가격_통합대분류.xlsx   # 통합대분류 (33부문)
+    ├── (표)(2023연장)투입산출표_생산자가격_통합중분류.xlsx   # 통합중분류 (83부문)
+    ├── (표)(2023연장)투입산출표_생산자가격_통합소분류.xlsx   # 통합소분류 (165부문)
+    └── (표)(2023연장)투입산출표_생산자가격_기본부문.xlsx     # 기본부문 (380부문)
