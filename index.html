@@ -10,35 +10,28 @@
   <!-- 한국은행 휘장 모티브 상단 헤더 -->
   <header class="topbar">
     <div class="topbar-left">
-      <!-- 한국은행 공식 휘장 정밀 벡터 엠블럼 -->
       <div class="bok-emblem" aria-hidden="true">
         <svg viewBox="0 0 200 200" width="62" height="62">
           <defs>
-            <!-- 무궁화 1개 꽃잎 유닛 (외곽선 + 방사형 꽃잎 결) -->
             <g id="bok-petal">
               <path d="M 0,-18 C -16,-36 -28,-66 -15,-81 C -8,-89 8,-89 15,-81 C 28,-66 16,-36 0,-18 Z"
                     fill="#fcfbf8" stroke="#998249" stroke-width="3.2" stroke-linejoin="round"/>
-              <!-- 꽃잎 내부 결(라인) -->
               <path d="M -9,-38 C -14,-54 -15,-68 -10,-77 M -4,-40 C -7,-56 -7,-70 -5,-80 M 0,-42 L 0,-82 M 4,-40 C 7,-56 7,-70 5,-80 M 9,-38 C 14,-54 15,-68 10,-77"
                     fill="none" stroke="#998249" stroke-width="1.4" stroke-linecap="round"/>
             </g>
-            <!-- 무궁화 1개 잎사귀 유닛 (쿨 그레이 + 잎맥) -->
             <g id="bok-leaf">
               <path d="M 0,-30 L -19,-64 L 0,-84 L 19,-64 Z" fill="#858a91"/>
               <path d="M 0,-36 L 0,-80 M 0,-50 L -11,-61 M 0,-50 L 11,-61 M 0,-62 L -9,-71 M 0,-62 L 9,-71"
                     fill="none" stroke="#fcfbf8" stroke-width="1.8" stroke-linecap="round"/>
             </g>
-            <!-- 표준 태극 문양 원형 클리핑 -->
             <clipPath id="taegeuk-clip">
               <circle cx="100" cy="100" r="24"/>
             </clipPath>
           </defs>
 
-          <!-- 1. 외곽 이중 황동 원 -->
           <circle cx="100" cy="100" r="95" fill="#fcfbf8" stroke="#998249" stroke-width="5.5"/>
           <circle cx="100" cy="100" r="85.5" fill="none" stroke="#998249" stroke-width="2.2"/>
 
-          <!-- 2. 무궁화 5개 잎사귀 (36도, 108도, 180도, 252도, 324도 회전 배치) -->
           <g transform="translate(100,100)">
             <use href="#bok-leaf" transform="rotate(36)"/>
             <use href="#bok-leaf" transform="rotate(108)"/>
@@ -47,7 +40,6 @@
             <use href="#bok-leaf" transform="rotate(324)"/>
           </g>
 
-          <!-- 3. 무궁화 5개 꽃잎 (0도, 72도, 144도, 216도, 288도 회전 배치) -->
           <g transform="translate(100,100)">
             <use href="#bok-petal" transform="rotate(0)"/>
             <use href="#bok-petal" transform="rotate(72)"/>
@@ -56,7 +48,6 @@
             <use href="#bok-petal" transform="rotate(288)"/>
           </g>
 
-          <!-- 4. 상단 꽃잎 중앙 꽃술 (황동 알갱이 디테일) -->
           <g fill="#fcfbf8" stroke="#998249" stroke-width="1.5">
             <circle cx="100" cy="26" r="2.2"/>
             <circle cx="97.5" cy="31" r="2.3"/><circle cx="102.5" cy="31" r="2.3"/>
@@ -65,23 +56,17 @@
             <circle cx="95.5" cy="47.5" r="2.4"/><circle cx="100" cy="47.5" r="2.4"/><circle cx="104.5" cy="47.5" r="2.4"/>
           </g>
 
-          <!-- 5. 중앙 방형(네모) 황동 골드 프레임 -->
           <rect x="66" y="66" width="68" height="68" transform="rotate(45 100 100)"
                 fill="#fcfbf8" stroke="#998249" stroke-width="6.5"/>
 
-          <!-- 6. 대한민국 국기 표준 기울기(33.7도) 정밀 태극 문양 -->
           <g clip-path="url(#taegeuk-clip)">
             <g transform="rotate(33.69 100 100)">
-              <!-- 하단 태극 청색 배경 -->
               <rect x="74" y="74" width="52" height="52" fill="#0d47a1"/>
-              <!-- 상단 태극 적색 반원 -->
               <path d="M 76,100 A 24,24 0 0,1 124,100 Z" fill="#d32f2f"/>
-              <!-- S자 곡선 완성 (좌측 적색 볼록 + 우측 청색 볼록) -->
               <circle cx="88" cy="100" r="12" fill="#d32f2f"/>
               <circle cx="112" cy="100" r="12" fill="#0d47a1"/>
             </g>
           </g>
-          <!-- 태극 외곽 미세 황동 테두리 -->
           <circle cx="100" cy="100" r="24" fill="none" stroke="#998249" stroke-width="1.2"/>
         </svg>
       </div>
@@ -105,7 +90,7 @@
     <div class="unit-tag">◆ 측정 단위 명세</div>
     <div>금액: <b>백만 원 (생산자가격 기준)</b></div>
     <span class="sep">|</span>
-    <div>투입계수($a_{ij}, a^d_{ij}, a^m_{ij}$)·부가가치율: <b>무차원 비율 (0~1)</b></div>
+    <div>투입계수(a<sub>ij</sub>, a<sup>d</sup><sub>ij</sub>, a<sup>m</sup><sub>ij</sub>)·부가가치율: <b>무차원 비율 (0~1)</b></div>
     <span class="sep">|</span>
     <div>생산·부가가치·수입유발계수: <b>최종수요 1원당 유발액 (원/원)</b></div>
     <span class="sep">|</span>
@@ -114,7 +99,6 @@
 
   <!-- 2단 연구소형 대시보드 레이아웃 -->
   <div class="workspace">
-    <!-- 좌측 고정 제어 사이드바 -->
     <aside class="sidebar">
       <section class="panel gold-frame">
         <div class="panel-title"><span class="diamond">◆</span> 01. 데이터 소스 & 분류 체계</div>
@@ -153,5 +137,4 @@
       </section>
 
       <section id="control-sim-panel" class="panel gold-frame hidden">
-        <div class="panel-title"><span class="diamond">◆</span> 03. 최종수요 충격($\Delta Y$) 시뮬레이터</div>
-        <p class="panel-help">국산 레온티에
+        <div class="panel-title"><span class="diamond">◆</span> 03. 최종수요 충격
