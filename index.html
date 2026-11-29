@@ -3,106 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>한국은행 2023 산업연관표(I-O) 경제파급효과 분석 시스템</title>
+  <title>2023 한국은행 산업연관표(I-O) 경제파급효과 분석 플랫폼</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- 한국은행 휘장 모티브 상단 헤더 -->
+  <!-- 상단 리서치 헤더 -->
   <header class="topbar">
     <div class="topbar-left">
-      <div class="bok-emblem" aria-hidden="true">
-        <svg viewBox="0 0 200 200" width="62" height="62">
-          <defs>
-            <g id="bok-petal">
-              <path d="M 0,-18 C -16,-36 -28,-66 -15,-81 C -8,-89 8,-89 15,-81 C 28,-66 16,-36 0,-18 Z"
-                    fill="#fcfbf8" stroke="#998249" stroke-width="3.2" stroke-linejoin="round"/>
-              <path d="M -9,-38 C -14,-54 -15,-68 -10,-77 M -4,-40 C -7,-56 -7,-70 -5,-80 M 0,-42 L 0,-82 M 4,-40 C 7,-56 7,-70 5,-80 M 9,-38 C 14,-54 15,-68 10,-77"
-                    fill="none" stroke="#998249" stroke-width="1.4" stroke-linecap="round"/>
-            </g>
-            <g id="bok-leaf">
-              <path d="M 0,-30 L -19,-64 L 0,-84 L 19,-64 Z" fill="#858a91"/>
-              <path d="M 0,-36 L 0,-80 M 0,-50 L -11,-61 M 0,-50 L 11,-61 M 0,-62 L -9,-71 M 0,-62 L 9,-71"
-                    fill="none" stroke="#fcfbf8" stroke-width="1.8" stroke-linecap="round"/>
-            </g>
-            <clipPath id="taegeuk-clip">
-              <circle cx="100" cy="100" r="24"/>
-            </clipPath>
-          </defs>
-
-          <circle cx="100" cy="100" r="95" fill="#fcfbf8" stroke="#998249" stroke-width="5.5"/>
-          <circle cx="100" cy="100" r="85.5" fill="none" stroke="#998249" stroke-width="2.2"/>
-
-          <g transform="translate(100,100)">
-            <use href="#bok-leaf" transform="rotate(36)"/>
-            <use href="#bok-leaf" transform="rotate(108)"/>
-            <use href="#bok-leaf" transform="rotate(180)"/>
-            <use href="#bok-leaf" transform="rotate(252)"/>
-            <use href="#bok-leaf" transform="rotate(324)"/>
-          </g>
-
-          <g transform="translate(100,100)">
-            <use href="#bok-petal" transform="rotate(0)"/>
-            <use href="#bok-petal" transform="rotate(72)"/>
-            <use href="#bok-petal" transform="rotate(144)"/>
-            <use href="#bok-petal" transform="rotate(216)"/>
-            <use href="#bok-petal" transform="rotate(288)"/>
-          </g>
-
-          <g fill="#fcfbf8" stroke="#998249" stroke-width="1.5">
-            <circle cx="100" cy="26" r="2.2"/>
-            <circle cx="97.5" cy="31" r="2.3"/><circle cx="102.5" cy="31" r="2.3"/>
-            <circle cx="96" cy="36.5" r="2.4"/><circle cx="100" cy="36.5" r="2.4"/><circle cx="104" cy="36.5" r="2.4"/>
-            <circle cx="95" cy="42" r="2.5"/><circle cx="100" cy="42" r="2.5"/><circle cx="105" cy="42" r="2.5"/>
-            <circle cx="95.5" cy="47.5" r="2.4"/><circle cx="100" cy="47.5" r="2.4"/><circle cx="104.5" cy="47.5" r="2.4"/>
-          </g>
-
-          <rect x="66" y="66" width="68" height="68" transform="rotate(45 100 100)"
-                fill="#fcfbf8" stroke="#998249" stroke-width="6.5"/>
-
-          <g clip-path="url(#taegeuk-clip)">
-            <g transform="rotate(33.69 100 100)">
-              <rect x="74" y="74" width="52" height="52" fill="#0d47a1"/>
-              <path d="M 76,100 A 24,24 0 0,1 124,100 Z" fill="#d32f2f"/>
-              <circle cx="88" cy="100" r="12" fill="#d32f2f"/>
-              <circle cx="112" cy="100" r="12" fill="#0d47a1"/>
-            </g>
-          </g>
-          <circle cx="100" cy="100" r="24" fill="none" stroke="#998249" stroke-width="1.2"/>
-        </svg>
-      </div>
-
-      <div class="title-group">
-        <div class="badge-row">
-          <span class="badge-bok">THE BANK OF KOREA · ECONOMIC STATISTICS</span>
-          <span class="badge-year">2023 EXTENDED I-O TABLE</span>
-        </div>
-        <h1>2023 산업연관표(연장표) 경제파급효과 분석 플랫폼</h1>
-      </div>
+      <span class="badge-bok">BOK 2023 EXTENDED I-O TABLE</span>
+      <h1>산업연관표(Input-Output) 구조 및 경제파급효과 분석 시뮬레이터</h1>
     </div>
     <div class="topbar-right">
       <span id="engine-status" class="status-pill loading">● Pyodide 연산 엔진 초기화 중...</span>
-      <button id="btn-theme" class="btn-outline" title="다크/라이트 테마 전환">🌓 테마 전환</button>
+      <button id="btn-theme" class="btn-outline" title="테마 전환">🌓 다크/라이트</button>
     </div>
   </header>
 
   <!-- 기준 단위 및 자료 출처 공시 바 -->
   <div class="unit-strip">
-    <div class="unit-tag">◆ 측정 단위 명세</div>
-    <div>금액: <b>백만 원 (생산자가격 기준)</b></div>
-    <span class="sep">|</span>
-    <div>투입계수(a<sub>ij</sub>, a<sup>d</sup><sub>ij</sub>, a<sup>m</sup><sub>ij</sub>)·부가가치율: <b>무차원 비율 (0~1)</b></div>
-    <span class="sep">|</span>
-    <div>생산·부가가치·수입유발계수: <b>최종수요 1원당 유발액 (원/원)</b></div>
-    <span class="sep">|</span>
-    <div>영향력·감응도 계수: <b>전산업 평균 = 1.0000 지수</b></div>
+    <div><strong>[기준 단위 명세]</strong></div>
+    <div>금액 단위: <b>백만 원 (생산자가격 기준)</b></div>
+    <div>•</div>
+    <div>투입계수($a_{ij}, a^d_{ij}, a^m_{ij}$)·부가가치율: <b>무차원 비율 (0~1)</b></div>
+    <div>•</div>
+    <div>생산·부가가치·수입유발계수: <b>최종수요 1단위(1원)당 유발액 (원/원)</b></div>
+    <div>•</div>
+    <div>영향력·감응도 계수: <b>전산업 평균 = 1.0000 기준 지수</b></div>
   </div>
 
   <!-- 2단 연구소형 대시보드 레이아웃 -->
   <div class="workspace">
+    <!-- 좌측 고정 제어 사이드바 -->
     <aside class="sidebar">
-      <section class="panel gold-frame">
-        <div class="panel-title"><span class="diamond">◆</span> 01. 데이터 소스 & 분류 체계</div>
-        <p class="panel-help">한국은행 2023 연장표(대·중·소·기본부문)를 선택하거나 보유 엑셀 파일을 직접 분석합니다.</p>
+      <section class="panel">
+        <div class="panel-title">01. 데이터 소스 & 분류 체계</div>
+        <p class="panel-help">한국은행 2023 연장표(대·중·소·기본부문)를 전환하거나 로컬 엑셀 파일을 직접 로드합니다.</p>
 
         <label class="field-label" for="preset-select">내장 산업연관표 분류 선택</label>
         <select id="preset-select" disabled>
@@ -124,8 +59,8 @@
         </label>
       </section>
 
-      <section id="control-filter-panel" class="panel gold-frame hidden">
-        <div class="panel-title"><span class="diamond">◆</span> 02. 시트 및 산업부문 검색</div>
+      <section id="control-filter-panel" class="panel hidden">
+        <div class="panel-title">02. 시트 및 산업부문 검색</div>
 
         <label class="field-label" for="sheet-select">분석 시트 선택</label>
         <select id="sheet-select"></select>
@@ -136,5 +71,152 @@
         <div id="search-meta" class="meta-small"></div>
       </section>
 
-      <section id="control-sim-panel" class="panel gold-frame hidden">
-        <div class="panel-title"><span class="diamond">◆</span> 03. 최종수요 충격
+      <section id="control-sim-panel" class="panel hidden">
+        <div class="panel-title">03. 최종수요 충격($\Delta Y$) 시뮬레이터</div>
+        <p class="panel-help">국산 레온티에프 역행렬 $(I - A^d)^{-1}$을 기반으로 생산·부가가치·수입 유발효과를 산출합니다.</p>
+
+        <label class="field-label" for="sim-sector">충격 발생 산업부문</label>
+        <select id="sim-sector"></select>
+
+        <label class="field-label" for="sim-amount" style="margin-top:10px;">최종수요 증가액 (단위: 백만 원)</label>
+        <input type="number" id="sim-amount" value="100000" min="1" step="10000" />
+        <div class="meta-small">예: 100,000 백만 원 = 1,000억 원</div>
+
+        <button id="btn-run-sim" class="btn-accent full-width" style="margin-top:12px;">
+          ⚡ 경제파급효과 산출 실행
+        </button>
+      </section>
+    </aside>
+
+    <!-- 우측 메인 분석 워크스페이스 -->
+    <main class="main-content">
+      <!-- 초기 안내 플레이스홀더 -->
+      <div id="welcome-box" class="empty-state">
+        <div class="empty-icon">📊</div>
+        <h2>좌측 패널에서 산업연관표 데이터를 불러와 주십시오</h2>
+        <p>
+          <strong>통합대분류(33부문), 통합중분류(83부문), 통합소분류(165부문), 기본부문(380부문)</strong>의<br/>
+          총거래표·국산거래표·수입거래표를 브라우저 내 Python(Pyodide) 엔진으로 100% 정밀 연산합니다.
+        </p>
+      </div>
+
+      <!-- KPI 요약 카드 4종 -->
+      <section id="kpi-section" class="kpi-row hidden"></section>
+
+      <!-- 시각화 차트 2단 영역 -->
+      <section id="chart-section" class="chart-grid hidden">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>전·후방 연쇄효과 4사분면 매트릭스 (Linkage Matrix)</h3>
+              <p class="card-sub">X축: 영향력계수(후방연쇄) | Y축: 감응도계수(전방연쇄) | 점선: 전산업 평균(1.0000)</p>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="linkage-canvas" width="540" height="340"></canvas>
+          </div>
+          <div class="legend-row">
+            <span><i class="dot core"></i>핵심기간산업 (BL≥1, FL≥1)</span>
+            <span><i class="dot final"></i>최종수요적 제조형 (BL≥1, FL&lt;1)</span>
+            <span><i class="dot base"></i>원시·기초소재형 (BL&lt;1, FL≥1)</span>
+            <span><i class="dot indep"></i>독립·서비스형 (BL&lt;1, FL&lt;1)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>최종수요 충격 시 상위 파급 산업 (TOP 10 생산유발액)</h3>
+              <p class="card-sub">단위: 백만 원 (시뮬레이션 실행 시 실시간 갱신)</p>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="impact-canvas" width="540" height="340"></canvas>
+          </div>
+          <div id="impact-caption" class="legend-row">좌측에서 시뮬레이션을 실행하면 파급효과 그래프가 표시됩니다.</div>
+        </div>
+      </section>
+
+      <!-- 시뮬레이션 상세 결과 테이블 -->
+      <section id="sim-result-card" class="card hidden">
+        <div class="card-head">
+          <div>
+            <h3 id="sim-result-title">최종수요 충격 파급효과 상세 분석표</h3>
+            <p class="card-sub">국산투입계수($a^d_{ij}$), 생산유발계수($b^d_{ij}$), 생산유발액($\Delta X_i$), 부가가치유발액($\Delta V_i$), 수입유발액($\Delta M_i$)</p>
+          </div>
+          <button id="btn-export-sim" class="btn-outline">⬇ 시뮬레이션 결과 CSV 저장</button>
+        </div>
+        <div id="sim-kpi-strip" class="mini-kpi-row"></div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>순위</th>
+                <th>부문코드</th>
+                <th>파급 산업부문명</th>
+                <th>국산투입계수<br><span class="u">(비율)</span></th>
+                <th>생산유발계수<br><span class="u">(원/원)</span></th>
+                <th>생산유발액 ($\Delta X$)<br><span class="u">(백만 원)</span></th>
+                <th>부가가치유발액 ($\Delta V$)<br><span class="u">(백만 원)</span></th>
+                <th>수입유발액 ($\Delta M$)<br><span class="u">(백만 원)</span></th>
+                <th>생산기여도<br><span class="u">(%)</span></th>
+              </tr>
+            </thead>
+            <tbody id="sim-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 전체 산업부문 연쇄효과 및 구조 테이블 -->
+      <section id="sector-table-card" class="card hidden">
+        <div class="card-head">
+          <div>
+            <h3>전체 산업부문별 산출·투입구조 및 유발계수 일람</h3>
+            <p class="card-sub">행을 클릭하거나 [상세구조] 버튼을 누르면 해당 부문의 중간투입·배분 TOP 10을 조회합니다.</p>
+          </div>
+          <button id="btn-export-sectors" class="btn-outline">⬇ 전체 분석표 CSV 저장</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>코드</th>
+                <th>산업부문명</th>
+                <th>총산출액<br><span class="u">(백만 원)</span></th>
+                <th>부가가치율<br><span class="u">(%)</span></th>
+                <th>국산화율<br><span class="u">(%)</span></th>
+                <th>영향력계수<br><span class="u">(지수, 평균=1)</span></th>
+                <th>감응도계수<br><span class="u">(지수, 평균=1)</span></th>
+                <th>부가가치유발계수<br><span class="u">(원/원)</span></th>
+                <th>수입유발계수<br><span class="u">(원/원)</span></th>
+                <th>산업유형</th>
+                <th>상세</th>
+              </tr>
+            </thead>
+            <tbody id="sector-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 산업 부문 상세 투입·배분 모달 -->
+  <div id="detail-modal" class="modal hidden">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="modal-title">산업 부문 상세 투입·수요 구조</h3>
+        <button id="btn-close-modal" class="btn-outline">✕ 닫기</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>데이터 출처: 한국은행 경제통계시스템(ECOS) 「2023년 산업연관표(연장표, 생산자가격)」</span>
+    <span>•</span>
+    <span>보안 준수: 공개 거시통계만 사용하며 개인정보 및 외부 서버 전송이 없는 정적 WebAssembly 앱입니다.</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
