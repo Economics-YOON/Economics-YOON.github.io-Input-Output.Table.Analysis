@@ -1,4 +1,4 @@
-// app.js - 대시보드 컨트롤러 & Canvas 시각화
+// app.js - 한국은행(BOK) 헤리티지 테마 대시보드 컨트롤러 & Canvas 시각화
 const worker = new Worker("worker.js");
 
 const engineStatus = document.getElementById("engine-status");
@@ -258,7 +258,7 @@ function renderSimulation(res) {
   });
 }
 
-// 4사분면 연쇄효과 산점도 그리기
+// 한국은행 4색 4사분면 연쇄효과 산점도
 function drawLinkageChart(sectors) {
   const ctx = linkageCanvas.getContext("2d");
   const W = linkageCanvas.width;
@@ -267,17 +267,17 @@ function drawLinkageChart(sectors) {
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
   ctx.clearRect(0, 0, W, H);
-  const axisColor = isDark ? "#64748b" : "#94a3b8";
-  const textColor = isDark ? "#cbd5e1" : "#334155";
+  const axisColor = isDark ? "#64748b" : "#998249";
+  const textColor = isDark ? "#e2e8f0" : "#1c2127";
 
   const maxX = Math.max(1.8, ...sectors.map((s) => s.bl)) * 1.05;
   const maxY = Math.max(1.8, ...sectors.map((s) => s.fl)) * 1.05;
   const toX = (v) => pad + (v / maxX) * (W - pad * 1.5);
   const toY = (v) => H - pad - (v / maxY) * (H - pad * 1.5);
 
-  // 기준선 (1.0, 1.0)
+  // 기준선 (1.0, 1.0) - 태극 적색 점선
   ctx.save();
-  ctx.strokeStyle = "#ef4444";
+  ctx.strokeStyle = "#c62828";
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
   ctx.moveTo(toX(1.0), pad * 0.5);
@@ -287,7 +287,7 @@ function drawLinkageChart(sectors) {
   ctx.stroke();
   ctx.restore();
 
-  // 외곽 축
+  // 외곽 축 - 황동 골드
   ctx.strokeStyle = axisColor;
   ctx.beginPath();
   ctx.moveTo(pad, pad * 0.5);
@@ -296,30 +296,37 @@ function drawLinkageChart(sectors) {
   ctx.stroke();
 
   ctx.fillStyle = textColor;
-  ctx.font = "11px sans-serif";
+  ctx.font = "11px Pretendard, sans-serif";
   ctx.fillText("영향력계수 (BL) →", W - 125, H - 12);
   ctx.fillText("↑ 감응도계수 (FL)", 10, 18);
   ctx.fillText("1.0", toX(1.0) - 8, H - pad + 14);
   ctx.fillText("1.0", pad - 24, toY(1.0) + 4);
 
-  const colors = { core: "#047857", final: "#2563eb", base: "#d97706", indep: "#64748b" };
+  // 한국은행 휘장 4색 매핑
+  const colors = {
+    core: isDark ? "#c5ab68" : "#998249",  // 황동 골드
+    final: isDark ? "#60a5fa" : "#0d47a1", // 태극 청색
+    base: isDark ? "#f87171" : "#c62828",  // 태극 적색
+    indep: isDark ? "#94a3b8" : "#6e737b"  // 잎사귀 쿨 그레이
+  };
+
   sectors.forEach((s) => {
     const x = toX(s.bl);
     const y = toY(s.fl);
-    ctx.fillStyle = colors[s.tag] || "#047857";
+    ctx.fillStyle = colors[s.tag] || colors.core;
     ctx.beginPath();
-    ctx.arc(x, y, sectors.length > 100 ? 3 : 4.5, 0, Math.PI * 2);
+    ctx.arc(x, y, sectors.length > 100 ? 3.2 : 4.8, 0, Math.PI * 2);
     ctx.fill();
 
     if (sectors.length <= 40 && (s.bl > 1.15 || s.fl > 1.25)) {
       ctx.fillStyle = textColor;
-      ctx.font = "10px sans-serif";
+      ctx.font = "10px Pretendard, sans-serif";
       ctx.fillText(s.name.slice(0, 7), x + 6, y + 3);
     }
   });
 }
 
-// 파급효과 TOP 10 수평 막대 차트
+// 파급효과 TOP 10 수평 막대 차트 (1위: 태극 적, 2~10위: 태극 청/골드 그라데이션)
 function drawImpactChart(top10) {
   const ctx = impactCanvas.getContext("2d");
   const W = impactCanvas.width;
@@ -327,10 +334,10 @@ function drawImpactChart(top10) {
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
   ctx.clearRect(0, 0, W, H);
 
-  const textColor = isDark ? "#e2e8f0" : "#1e293b";
+  const textColor = isDark ? "#f1f0ec" : "#1c2127";
   const maxVal = Math.max(...top10.map((d) => d.dx), 1);
-  const leftPad = 145;
-  const rightPad = 75;
+  const leftPad = 148;
+  const rightPad = 78;
   const barArea = W - leftPad - rightPad;
 
   top10.forEach((d, idx) => {
@@ -338,16 +345,23 @@ function drawImpactChart(top10) {
     const bw = (d.dx / maxVal) * barArea;
 
     ctx.fillStyle = textColor;
-    ctx.font = "11px sans-serif";
+    ctx.font = "11px Pretendard, sans-serif";
     ctx.fillText(`${idx + 1}. ${d.name.slice(0, 10)}`, 10, y + 14);
 
-    ctx.fillStyle = idx === 0 ? "#b45309" : "#047857";
+    if (idx === 0) {
+      ctx.fillStyle = isDark ? "#ef4444" : "#c62828"; // 1위 충격 본원 부문: 태극 적색
+    } else if (idx <= 3) {
+      ctx.fillStyle = isDark ? "#3b82f6" : "#0d47a1"; // 2~4위 주요 파급: 태극 청색
+    } else {
+      ctx.fillStyle = isDark ? "#c5ab68" : "#998249"; // 5~10위 연관 파급: 황동 골드
+    }
+
     ctx.fillRect(leftPad, y + 2, Math.max(bw, 2), 16);
 
     ctx.fillStyle = textColor;
     ctx.fillText(Math.round(d.dx).toLocaleString(), leftPad + bw + 6, y + 14);
   });
-  impactCaption.textContent = `상위 10개 유발 산업 생산유발액 합계 (단위: ${lastSimData.unit})`;
+  impactCaption.textContent = `상위 10개 유발 산업 생산유발액 (1위: 태극 적색 · 상위파급: 태극 청색 · 연관산업: 황동 골드)`;
 }
 
 // 상세 구조 모달
@@ -372,12 +386,12 @@ function renderModal(d) {
       <strong>영향력계수:</strong> ${d.bl} |
       <strong>감응도계수:</strong> ${d.fl}
     </p>
-    <h4>① 주요 중간투입 원재료 TOP 10 (후방연쇄 투입구조)</h4>
+    <h4>◆ 주요 중간투입 원재료 TOP 10 (후방연쇄 투입구조)</h4>
     <table>
       <thead><tr><th>코드</th><th>투입 상품부문</th><th>총중간투입액 (${d.unit})</th><th>국산투입액 (${d.unit})</th><th>총투입계수</th></tr></thead>
       <tbody>${inRows}</tbody>
     </table>
-    <h4 style="margin-top:16px;">② 주요 중간수요 공급처 TOP 10 (전방연쇄 배분구조)</h4>
+    <h4 style="margin-top:16px;">◆ 주요 중간수요 공급처 TOP 10 (전방연쇄 배분구조)</h4>
     <table>
       <thead><tr><th>코드</th><th>수요 산업부문</th><th>총중간공급액 (${d.unit})</th><th>생산유발계수</th></tr></thead>
       <tbody>${outRows}</tbody>
