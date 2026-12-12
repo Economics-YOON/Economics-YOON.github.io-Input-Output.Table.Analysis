@@ -1,6 +1,6 @@
 /**
  * 한국은행 2023 산업연관표(연장표) 경제파급효과 분석 플랫폼 - 프론트엔드 컨트롤러
- * 기존 worker.js 메시지 규격 및 DOM ID 100% 호환
+ * 기존 worker.js 메시지 규격(flat / payload 중첩 모두 호환) 및 DOM ID 100% 호환
  */
 
 (() => {
@@ -14,7 +14,7 @@
     engineReady: false,
     sheets: [],
     currentSheet: '',
-    sectors: [],        // 전체 부문 분석 결과 배열
+    sectors: [],
     filteredSectors: [],
     lastSimResult: null,
     currentFileName: ''
@@ -64,7 +64,11 @@
   function setEngineStatus(type, message) {
     dom.engineStatus.className = `status-badge status-${type}`;
     const textEl = dom.engineStatus.querySelector('.status-text');
-    if (textEl) textEl.textContent = message;
+    if (textEl) {
+      textEl.textContent = message;
+    } else {
+      dom.engineStatus.textContent = message;
+    }
   }
 
   function fmtNum(val, digits = 3) {
@@ -93,14 +97,90 @@
       .replace(/"/g, '&quot;');
   }
 
-  // worker.js 응답 필드 유연 정규화
+  // 워커 응답 객체에서 중첩(payload / data / result)을 평탄화해 병합
+  function unwrapMessage(msg) {
+    if (!msg || typeof msg !== 'object') return {};
+    return {
+      ...msg,
+      ...(typeof msg.data === 'object' && msg.data !== null ? msg.data : {}),
+      ...(typeof msg.payload === 'object' && msg.payload !== null ? msg.payload : {}),
+      ...(typeof msg.result === 'object' && msg.result !== null ? msg.result : {})
+    };
+  }
+
+  // 시트 목록 배열을 어떤 키/구조(문자열 배열 또는 객체 배열)로 오든 추출
+  function extractSheetsList(rawObj) {
+    const candidates = [
+      rawObj.sheets,
+      rawObj.sheetNames,
+      rawObj.sheet_names,
+      rawObj.tables,
+      rawObj.tabs,
+      rawObj.list
+    ];
+
+    let found = candidates.find((c) => Array.isArray(c) && c.length > 0);
+
+    // 위 키가 없으면 객체 내부의 첫 번째 배열 속성을 탐색
+    if (!found) {
+      for (const val of Object.values(rawObj)) {
+        if (Array.isArray(val) && val.length > 0) {
+          found = val;
+          break;
+        }
+      }
+    }
+
+    if (!found) return [];
+
+    return found
+      .map((item) => {
+        if (typeof item === 'string') {
+          return { value: item, label: item };
+        }
+        if (item && typeof item === 'object') {
+          const val = item.name ?? item.sheet ?? item.sheet_name ?? item.id ?? item.value ?? '';
+          const lbl = item.label ?? item.title ?? item.display ?? val;
+          return { value: String(val), label: String(lbl || val) };
+        }
+        return null;
+      })
+      .filter((x) => x && x.value);
+  }
+
+  // worker.js 부문 행 필드 유연 정규화
   function normalizeSector(raw, idx) {
     const code = raw.code ?? raw.sector_code ?? raw.id ?? `S${String(idx + 1).padStart(3, '0')}`;
     const name = raw.name ?? raw.sector_name ?? raw.sector ?? `부문 ${idx + 1}`;
-    const prodMult = Number(raw.production_multiplier ?? raw.output_multiplier ?? raw.prod_mult ?? raw.col_sum ?? 0);
-    const bl = Number(raw.backward_linkage ?? raw.bl ?? raw.power_of_dispersion ?? 0);
-    const fl = Number(raw.forward_linkage ?? raw.fl ?? raw.sensitivity_of_dispersion ?? 0);
-    const vaMult = Number(raw.va_multiplier ?? raw.value_added_multiplier ?? raw.va_mult ?? 0);
+    const prodMult = Number(
+      raw.production_multiplier ??
+      raw.output_multiplier ??
+      raw.prod_mult ??
+      raw.prodMult ??
+      raw.col_sum ??
+      0
+    );
+    const bl = Number(
+      raw.backward_linkage ??
+      raw.bl ??
+      raw.backward ??
+      raw.power_of_dispersion ??
+      0
+    );
+    const fl = Number(
+      raw.forward_linkage ??
+      raw.fl ??
+      raw.forward ??
+      raw.sensitivity_of_dispersion ??
+      0
+    );
+    const vaMult = Number(
+      raw.va_multiplier ??
+      raw.value_added_multiplier ??
+      raw.va_mult ??
+      raw.vaMult ??
+      0
+    );
 
     return {
       index: raw.index ?? idx,
@@ -160,8 +240,12 @@
     state.worker = new Worker('worker.js');
 
     state.worker.onmessage = (event) => {
-      const msg = event.data || {};
-      const { type, payload } = msg;
+      const rawMsg = event.data || {};
+      const type = rawMsg.type;
+      const data = unwrapMessage(rawMsg);
+
+      // 디버깅용 콘솔 로그 (F12 개발자 도구에서 워커 응답 구조 확인 가능)
+      console.debug('[BOK IO Worker -> UI]', type, data);
 
       switch (type) {
         case 'READY':
@@ -171,23 +255,23 @@
           break;
 
         case 'LOADED':
-          handleExcelLoaded(payload || msg);
+          handleExcelLoaded(data);
           break;
 
         case 'ANALYZED':
-          handleAnalyzed(payload || msg);
+          handleAnalyzed(data);
           break;
 
         case 'SIMULATED':
-          handleSimulated(payload || msg);
+          handleSimulated(data);
           break;
 
         case 'DETAILED':
-          handleDetailed(payload || msg);
+          handleDetailed(data);
           break;
 
         case 'ERROR':
-          setEngineStatus('error', `오류: ${payload?.message || msg.message || '처리 중 문제 발생'}`);
+          setEngineStatus('error', `오류: ${data.message || data.error || '처리 중 문제 발생'}`);
           dom.btnLoadPreset.disabled = false;
           dom.btnRunSim.disabled = false;
           break;
@@ -204,8 +288,22 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 엑셀 로드 및 분석 요청
+  // 엑셀 로드 및 분석 요청 (최상위 키 + payload 키 동시 전달로 호환성 극대화)
   // ---------------------------------------------------------------------------
+  function sendLoadExcelToWorker(buffer, fileName) {
+    state.worker.postMessage(
+      {
+        type: 'LOAD_EXCEL',
+        buffer,
+        bytes: buffer,
+        fileName,
+        filename: fileName,
+        payload: { buffer, bytes: buffer, fileName, filename: fileName }
+      },
+      [buffer]
+    );
+  }
+
   async function loadPresetExcel() {
     if (!state.engineReady) return;
     const url = dom.presetSelect.value;
@@ -217,14 +315,7 @@
       const res = await fetch(encodeURI(url));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buffer = await res.arrayBuffer();
-
-      state.worker.postMessage(
-        {
-          type: 'LOAD_EXCEL',
-          payload: { buffer, fileName: state.currentFileName }
-        },
-        [buffer]
-      );
+      sendLoadExcelToWorker(buffer, state.currentFileName);
     } catch (err) {
       dom.btnLoadPreset.disabled = false;
       setEngineStatus('error', `파일 로드 실패: ${err.message}`);
@@ -241,42 +332,47 @@
     const reader = new FileReader();
     reader.onload = (e) => {
       const buffer = e.target.result;
-      state.worker.postMessage(
-        {
-          type: 'LOAD_EXCEL',
-          payload: { buffer, fileName: file.name }
-        },
-        [buffer]
-      );
+      sendLoadExcelToWorker(buffer, file.name);
     };
     reader.readAsArrayBuffer(file);
   }
 
   function handleExcelLoaded(data) {
     dom.btnLoadPreset.disabled = false;
-    const sheets = data.sheets || data.sheetNames || [];
-    state.sheets = sheets;
+    const sheetEntries = extractSheetsList(data);
+    state.sheets = sheetEntries;
 
     dom.sheetSelect.innerHTML = '';
-    sheets.forEach((sheetName) => {
+
+    if (sheetEntries.length === 0) {
       const opt = document.createElement('option');
-      opt.value = sheetName;
-      opt.textContent = sheetName;
+      opt.value = '';
+      opt.textContent = '(불러온 시트 목록이 비어 있습니다 - 콘솔 확인)';
+      dom.sheetSelect.appendChild(opt);
+      dom.controlFilterPanel.classList.remove('hidden');
+      setEngineStatus('error', '시트 목록을 찾지 못했습니다 (F12 콘솔 확인)');
+      return;
+    }
+
+    sheetEntries.forEach((entry) => {
+      const opt = document.createElement('option');
+      opt.value = entry.value;
+      opt.textContent = entry.label;
       dom.sheetSelect.appendChild(opt);
     });
 
-    // '생산유발' 또는 '국산' 거래표 우선 자동 선택
+    dom.controlFilterPanel.classList.remove('hidden');
+
+    // '국산' 거래표 또는 '투입산출' 시트 우선 자동 선택
     const preferred =
-      sheets.find((s) => s.includes('국산') && s.includes('거래')) ||
-      sheets.find((s) => s.includes('총거래') || s.includes('투입산출')) ||
-      sheets[0];
+      sheetEntries.find((s) => s.label.includes('국산') && s.label.includes('거래')) ||
+      sheetEntries.find((s) => s.label.includes('국산') || s.label.includes('총거래') || s.label.includes('투입산출')) ||
+      sheetEntries[0];
 
     if (preferred) {
-      dom.sheetSelect.value = preferred;
-      requestAnalyzeSheet(preferred);
+      dom.sheetSelect.value = preferred.value;
+      requestAnalyzeSheet(preferred.value);
     }
-
-    dom.controlFilterPanel.classList.remove('hidden');
   }
 
   function requestAnalyzeSheet(sheetName) {
@@ -284,7 +380,10 @@
     setEngineStatus('loading', `[${sheetName}] 역행렬 산출 중...`);
     state.worker.postMessage({
       type: 'ANALYZE',
-      payload: { sheetName }
+      sheetName,
+      sheet_name: sheetName,
+      sheet: sheetName,
+      payload: { sheetName, sheet_name: sheetName, sheet: sheetName }
     });
   }
 
@@ -294,18 +393,23 @@
   function handleAnalyzed(data) {
     setEngineStatus('ready', `분석 완료 (${state.currentFileName})`);
 
-    const rawList = data.sectors || data.results || data.table || [];
+    const rawList =
+      data.sectors ||
+      data.results ||
+      data.table ||
+      data.rows ||
+      data.items ||
+      [];
+
     state.sectors = rawList.map((item, idx) => normalizeSector(item, idx));
     state.filteredSectors = [...state.sectors];
 
-    // 시트 정보 박스 업데이트
     const n = state.sectors.length;
     dom.sheetInfoBox.innerHTML = `
       <strong>${escapeHtml(state.currentSheet)}</strong><br/>
       분류 규모: <strong>${n}개 산업부문</strong> (${n} &times; ${n} 레온티에프 역행렬)
     `;
 
-    // UI 패널 활성화
     dom.welcomeBox.classList.add('hidden');
     dom.controlSimPanel.classList.remove('hidden');
     dom.kpiSection.classList.remove('hidden');
@@ -435,18 +539,15 @@
     const toX = (bl) => pad.left + (bl / maxBL) * plotW;
     const toY = (fl) => pad.top + plotH - (fl / maxFL) * plotH;
 
-    // 1사분면(전후방 주도 영역) 은은한 황동 골드 음영
     const x1 = toX(1.0);
     const y1 = toY(1.0);
     ctx.fillStyle = 'rgba(153, 130, 73, 0.08)';
     ctx.fillRect(x1, pad.top, pad.left + plotW - x1, y1 - pad.top);
 
-    // 외곽 테두리
     ctx.strokeStyle = c.grid;
     ctx.lineWidth = 1;
     ctx.strokeRect(pad.left, pad.top, plotW, plotH);
 
-    // 기준선 1.0 (태극 적색 점선)
     ctx.save();
     ctx.strokeStyle = c.crimson;
     ctx.lineWidth = 1.3;
@@ -459,7 +560,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // 산점도 포인트
     state.sectors.forEach((s) => {
       const px = toX(s.bl);
       const py = toY(s.fl);
@@ -477,7 +577,6 @@
       }
     });
 
-    // 축 라벨
     ctx.fillStyle = c.muted;
     ctx.font = '11px Pretendard, sans-serif';
     ctx.textAlign = 'center';
@@ -510,18 +609,15 @@
       const y = pad.top + i * rowH + (rowH - barH) / 2;
       const bw = (s.prodMult / maxVal) * plotW;
 
-      // 1위는 태극 적색, 나머지는 태극 청색
       ctx.fillStyle = i === 0 ? c.crimson : c.blue;
       ctx.fillRect(pad.left, y, bw, barH);
 
-      // 부문명 라벨
       ctx.fillStyle = c.text;
       ctx.font = i === 0 ? 'bold 11px Pretendard, sans-serif' : '11px Pretendard, sans-serif';
       ctx.textAlign = 'right';
       const label = s.name.length > 11 ? `${s.name.slice(0, 11)}…` : s.name;
       ctx.fillText(label, pad.left - 8, y + barH - 3);
 
-      // 계수 수치 라벨
       ctx.fillStyle = i === 0 ? c.crimson : c.muted;
       ctx.font = '600 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
@@ -544,11 +640,25 @@
 
     state.worker.postMessage({
       type: 'SIMULATE',
+      sheetName: state.currentSheet,
+      sheet_name: state.currentSheet,
+      sectorCode,
+      sector_code: sectorCode,
+      sectorIndex,
+      sector_index: sectorIndex,
+      index: sectorIndex,
+      amount,
+      shock: amount,
       payload: {
         sheetName: state.currentSheet,
+        sheet_name: state.currentSheet,
         sectorCode,
+        sector_code: sectorCode,
         sectorIndex,
-        amount
+        sector_index: sectorIndex,
+        index: sectorIndex,
+        amount,
+        shock: amount
       }
     });
   }
@@ -558,16 +668,18 @@
     setEngineStatus('ready', '시뮬레이션 완료');
     state.lastSimResult = data;
 
-    const targetName = data.sectorName || dom.simSector.selectedOptions[0]?.textContent || '';
-    const amount = Number(data.amount ?? dom.simAmount.value);
-    const rows = data.impacts || data.results || data.sectors || [];
+    const targetName = data.sectorName || data.sector_name || dom.simSector.selectedOptions[0]?.textContent || '';
+    const amount = Number(data.amount ?? data.shock ?? dom.simAmount.value);
+    const rows = data.impacts || data.results || data.sectors || data.rows || [];
 
     const totalEffect =
-      Number(data.totalOutput ?? data.totalEffect) ||
+      Number(data.totalOutput ?? data.total_output ?? data.totalEffect ?? data.total_effect) ||
       rows.reduce((sum, r) => sum + Number(r.total ?? r.effect ?? r.output ?? 0), 0);
-    const directEffect = Number(data.directEffect ?? amount);
-    const indirectEffect = Number(data.indirectEffect ?? Math.max(0, totalEffect - directEffect));
-    const vaEffect = Number(data.totalVa ?? data.vaEffect ?? 0);
+    const directEffect = Number(data.directEffect ?? data.direct_effect ?? amount);
+    const indirectEffect = Number(
+      data.indirectEffect ?? data.indirect_effect ?? Math.max(0, totalEffect - directEffect)
+    );
+    const vaEffect = Number(data.totalVa ?? data.total_va ?? data.vaEffect ?? data.va_effect ?? 0);
 
     dom.simResultTitle.textContent = `${targetName} 최종수요 ${fmtAmount(amount, 0)}십억 원 변동 파급효과`;
     dom.simKpiStrip.innerHTML = `
@@ -631,42 +743,54 @@
   // 산업부문 상세 모달
   // ---------------------------------------------------------------------------
   function requestSectorDetail(code, index) {
+    const idx = Number(index);
     state.worker.postMessage({
       type: 'DETAIL',
+      sheetName: state.currentSheet,
+      sheet_name: state.currentSheet,
+      sectorCode: code,
+      sector_code: code,
+      sectorIndex: idx,
+      sector_index: idx,
+      index: idx,
       payload: {
         sheetName: state.currentSheet,
+        sheet_name: state.currentSheet,
         sectorCode: code,
-        sectorIndex: Number(index)
+        sector_code: code,
+        sectorIndex: idx,
+        sector_index: idx,
+        index: idx
       }
     });
   }
 
   function handleDetailed(data) {
-    const sector = state.sectors.find((s) => s.code === String(data.code ?? data.sectorCode)) || state.sectors[0];
-    const title = data.name || sector?.name || '산업부문 상세 분석';
-    const code = data.code || sector?.code || '';
+    const sector = state.sectors.find((s) => s.code === String(data.code ?? data.sectorCode ?? data.sector_code)) || state.sectors[0];
+    const title = data.name || data.sector_name || sector?.name || '산업부문 상세 분석';
+    const code = data.code || data.sector_code || sector?.code || '';
 
-    const backwardTop = data.topInputs || data.backwardTop || data.suppliers || [];
-    const forwardTop = data.topOutputs || data.forwardTop || data.consumers || [];
+    const backwardTop = data.topInputs || data.top_inputs || data.backwardTop || data.backward || data.suppliers || [];
+    const forwardTop = data.topOutputs || data.top_outputs || data.forwardTop || data.forward || data.consumers || [];
 
     dom.modalTitle.textContent = `[${code}] ${title} — 전·후방 파급구조`;
     dom.modalBody.innerHTML = `
       <div class="modal-metrics-row">
         <div class="modal-metric-box">
           <span>생산유발계수</span>
-          <strong>${fmtNum(data.prodMult ?? sector?.prodMult, 4)}</strong>
+          <strong>${fmtNum(data.prodMult ?? data.production_multiplier ?? sector?.prodMult, 4)}</strong>
         </div>
         <div class="modal-metric-box">
           <span>영향력계수 (후방)</span>
-          <strong>${fmtNum(data.bl ?? sector?.bl, 4)}</strong>
+          <strong>${fmtNum(data.bl ?? data.backward_linkage ?? sector?.bl, 4)}</strong>
         </div>
         <div class="modal-metric-box">
           <span>감응도계수 (전방)</span>
-          <strong>${fmtNum(data.fl ?? sector?.fl, 4)}</strong>
+          <strong>${fmtNum(data.fl ?? data.forward_linkage ?? sector?.fl, 4)}</strong>
         </div>
         <div class="modal-metric-box">
           <span>부가가치유발계수</span>
-          <strong>${fmtNum(data.vaMult ?? sector?.vaMult, 4)}</strong>
+          <strong>${fmtNum(data.vaMult ?? data.va_multiplier ?? sector?.vaMult, 4)}</strong>
         </div>
       </div>
 
@@ -682,7 +806,7 @@
                       .slice(0, 8)
                       .map(
                         (r) =>
-                          `<tr><td>${escapeHtml(r.name ?? r.sector)}</td><td class="num">${fmtNum(r.value ?? r.coeff, 4)}</td></tr>`
+                          `<tr><td>${escapeHtml(r.name ?? r.sector_name ?? r.sector)}</td><td class="num">${fmtNum(r.value ?? r.coeff ?? r.multiplier, 4)}</td></tr>`
                       )
                       .join('')
                   : '<tr><td colspan="2">상세 데이터 없음</td></tr>'
@@ -702,7 +826,7 @@
                       .slice(0, 8)
                       .map(
                         (r) =>
-                          `<tr><td>${escapeHtml(r.name ?? r.sector)}</td><td class="num">${fmtNum(r.value ?? r.coeff, 4)}</td></tr>`
+                          `<tr><td>${escapeHtml(r.name ?? r.sector_name ?? r.sector)}</td><td class="num">${fmtNum(r.value ?? r.coeff ?? r.multiplier, 4)}</td></tr>`
                       )
                       .join('')
                   : '<tr><td colspan="2">상세 데이터 없음</td></tr>'
